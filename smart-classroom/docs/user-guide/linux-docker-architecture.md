@@ -122,6 +122,12 @@ Only these ports are reachable from the host. Everything else stays on the inter
 The MediaMTX ports can be changed with `VA_MEDIAMTX_RTSP_PORT`, `VA_MEDIAMTX_HLS_PORT`,
 `VA_MEDIAMTX_WEBRTC_PORT`, and `VA_MEDIAMTX_WEBRTC_ICE_PORT` in `.env`.
 
+For live video in a browser on another machine, MediaMTX must advertise the
+host IP for WebRTC. `setup.sh` sets `VA_WEBRTC_ADDITIONAL_HOSTS` in `.env` to the
+host's default-route IP when it is blank. On a host with several network
+interfaces, or when clients reach it through another address, set it yourself
+(comma-separated). The browser must also be able to reach UDP port `8189`.
+
 ### Internal-Only Endpoints
 
 | Service | Address used by `app` | Environment variable |
@@ -320,7 +326,7 @@ to the host `/sys` to read hardware counters.
 | `ENABLED_PLUGINS` | Model downloader plugins. Defaults to `huggingface,openvino,modelscope`. |
 | `STARTUP_MODELS_CONFIG` | Container path of the OVMS startup model list. Written by `utils/compose_profiles.py` only while `text-gen` is active; unset means no OVMS exports. |
 | `AUDIO_ANALYZER_MODEL_DOWNLOAD_TIMEOUT_SEC` | How long `audio-analyzer` waits for each snapshot from `model-downloader`. Defaults to `1800`. |
-| `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | Proxy settings forwarded to builds and containers. |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | Proxy settings forwarded to builds and containers. When unset, Compose uses the lowercase `http_proxy`, `https_proxy`, and `no_proxy`. |
 | `CORPORATE_CA_FILE` | Optional PEM file for TLS-inspecting corporate proxies. Used only at build time. |
 | `VA_*` | Video analytics device, codec, pose-tuning, and MediaMTX port settings. |
 
@@ -330,23 +336,25 @@ Run these from `smart-classroom/Linux`.
 
 ```bash
 # List the services and their health
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml ps
+docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml ps
 
 # Show which services the current COMPOSE_PROFILES will start
 docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml config --services
 
 # Follow logs for one or more services
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml logs -f app
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml logs -f model-downloader ovms
+docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml logs -f app
+docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml logs -f model-downloader ovms
 
 # Stop the stack (keeps volumes and images; ./uninstall.sh removes them)
 docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.gpu.yml down
 ```
 
 > [!NOTE]
-> Include the same `-f` files that `setup.sh` uses. Otherwise Compose does not see the GPU override and
-> `RENDER_GID` is not applied consistently. When `REGISTRY: false`, also add
-> `-f docker/docker-compose.local-build.yml`.
+> Always pass `--env-file .env` and include the same `-f` files that `setup.sh` uses. `docker-compose.yml`
+> lives in `docker/`, so without `--env-file .env`, Compose looks for its own `.env` there instead of the
+> one `setup.sh` wrote at the `Linux` application root, and `RENDER_GID` fails to resolve. Without the
+> matching `-f` files, Compose also does not see the GPU override and `RENDER_GID` is not applied
+> consistently. When `REGISTRY: false`, also add `-f docker/docker-compose.local-build.yml`.
 
 ## Learn More
 

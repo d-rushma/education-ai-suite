@@ -40,6 +40,7 @@ features:
   video_analytics:    { enabled: true }   # Video analytics
   content_search:     { enabled: true }   # Multimodal search + RAG service (port 9011)
   qa:                 { enabled: true }   # RAG-based Q&A over uploaded materials
+  report:             { enabled: true }   # Class report (DOCX); needs summary, mindmap, topic_segmentation
 ```
 
 ### B. Default Configuration
@@ -138,10 +139,15 @@ To see which containers `setup.sh` starts, how they depend on each other, and wh
 Check status and logs:
 
 ```bash
-docker compose -f docker/docker-compose.yml ps
-docker compose -f docker/docker-compose.yml logs -f app
-docker compose -f docker/docker-compose.yml logs -f model-downloader ovms
+docker compose --env-file .env -f docker/docker-compose.yml ps
+docker compose --env-file .env -f docker/docker-compose.yml logs -f app
+docker compose --env-file .env -f docker/docker-compose.yml logs -f model-downloader ovms
 ```
+
+> [!NOTE]
+> `--env-file .env` is required: `docker-compose.yml` lives in `docker/`, so Compose otherwise looks for
+> an `.env` file there instead of the one `setup.sh` wrote at the `Linux` application root, and fails to
+> resolve the required `RENDER_GID`.
 
 Stop the services:
 
