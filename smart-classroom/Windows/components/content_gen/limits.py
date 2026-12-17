@@ -34,7 +34,7 @@ SUPPORTED_EXTENSIONS = {
 class Limits:
     max_files: int = 10
     max_file_mb: int = 25
-    max_total_mb: int = 60
+    max_total_mb: int = 250
     max_pages: int = 300
     max_chars: int = 400_000
 
